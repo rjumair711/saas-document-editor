@@ -1,0 +1,115 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+
+enum UserRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum UserStatus {
+  ONLINE
+  OFFLINE
+  AWAY
+}
+
+model User {
+  id          String      @id @default(cuid())
+  name        String
+  email       String      @unique
+  password    String?
+  avatar      String?
+  role        UserRole    @default(VIEWER)
+  status      UserStatus  @default(OFFLINE)
+
+  documents   Document[]  @relation("DocumentOwner")
+
+  collaborations DocumentCollaborator[]
+
+  comments    Comment[]
+  versions    Version[]
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Document {
+  id            String    @id @default(cuid())
+  title         String
+  content       String   
+
+  ownerId       String
+  owner         User      @relation("DocumentOwner", fields: [ownerId], references: [id])
+
+  isLive        Boolean   @default(false)
+  isStarred     Boolean   @default(false)
+
+  editCount     Int       @default(0)
+
+  collaborators DocumentCollaborator[]
+
+  comments      Comment[]
+  versions      Version[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model DocumentCollaborator {
+  id          String    @id @default(cuid())
+
+  documentId  String
+  userId      String
+
+  permission  String
+
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+
+  @@unique([documentId, userId])
+}
+
+model Comment {
+  id          String    @id @default(cuid())
+
+  content     String
+
+  documentId  String
+  userId      String
+
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  resolved    Boolean   @default(false)
+
+  createdAt   DateTime  @default(now())
+}
+
+model Version {
+  id          String    @id @default(cuid())
+
+  content     String    
+
+  documentId  String
+  userId      String
+
+  document    Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime  @default(now())
+}
